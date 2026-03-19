@@ -1,0 +1,220 @@
+import javax.swing.*;
+import java.awt.*;
+import java.util.ArrayList;
+
+public class InventorySystemUI {
+
+    static ArrayList<String> inventory = new ArrayList<>();
+    static ArrayList<String> history = new ArrayList<>();
+    static int idCounter = 1;
+    static String username = "";
+
+    public static void main(String[] args) {
+        loginScreen();
+    }
+
+    //LOGIN SCREEN
+    static void loginScreen() {
+        JFrame login = new JFrame("Login");
+        login.setSize(300, 150);
+        login.setLayout(new FlowLayout());
+
+        JTextField userField = new JTextField(15);
+        JButton enterBtn = new JButton("Enter");
+
+        login.add(new JLabel("Enter Username:"));
+        login.add(userField);
+        login.add(enterBtn);
+
+        enterBtn.addActionListener(e -> {
+            username = userField.getText();
+            login.dispose();
+            mainUI();
+        });
+
+        login.setVisible(true);
+    }
+
+    //MAIN UI
+    static void mainUI() {
+
+        JFrame frame = new JFrame("Inventory Management System");
+        frame.setSize(700, 500);
+        frame.setLayout(new BorderLayout());
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        //TITLE
+        JLabel title = new JLabel("Welcome, " + username, JLabel.CENTER);
+        title.setFont(new Font("Arial", Font.BOLD, 18));
+
+        //INPUT PANEL (CENTERED FIX)
+        JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
+
+        JTextField nameField = new JTextField(10);
+        JTextField categoryField = new JTextField(10);
+        JTextField quantityField = new JTextField(5);
+
+        inputPanel.add(new JLabel("Item Name:"));
+        inputPanel.add(nameField);
+
+        inputPanel.add(new JLabel("Category:"));
+        inputPanel.add(categoryField);
+
+        inputPanel.add(new JLabel("Qty:"));
+        inputPanel.add(quantityField);
+
+        //WRAPPER (IMPORTANT FOR PERFECT CENTERING)
+        JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        wrapper.add(inputPanel);
+
+        //TOP CONTAINER (TITLE + INPUTS)
+        JPanel topContainer = new JPanel(new BorderLayout());
+        topContainer.add(title, BorderLayout.NORTH);
+        topContainer.add(wrapper, BorderLayout.SOUTH);
+
+        frame.add(topContainer, BorderLayout.NORTH);
+
+        //DISPLAY
+        JTextArea display = new JTextArea();
+        frame.add(new JScrollPane(display), BorderLayout.CENTER);
+
+        //BUTTON PANEL
+        JPanel btnPanel = new JPanel();
+
+        JButton addBtn = new JButton("Add");
+        JButton updateBtn = new JButton("Update");
+        JButton deleteBtn = new JButton("Delete");
+        JButton searchBtn = new JButton("Search");
+        JButton historyBtn = new JButton("History");
+
+        btnPanel.add(addBtn);
+        btnPanel.add(updateBtn);
+        btnPanel.add(deleteBtn);
+        btnPanel.add(searchBtn);
+        btnPanel.add(historyBtn);
+
+        frame.add(btnPanel, BorderLayout.SOUTH);
+
+        //ADD
+        addBtn.addActionListener(e -> {
+            try {
+                String id = "P" + idCounter++;
+                String data = id + "|" +
+                        nameField.getText() + "|" +
+                        categoryField.getText() + "|" +
+                        Integer.parseInt(quantityField.getText());
+
+                inventory.add(data);
+                history.add("Added: " + data);
+
+                display.setText("Added!\n");
+                showAll(display);
+
+            } catch (Exception ex) {
+                display.setText("Invalid input!");
+            }
+        });
+
+        //UPDATE
+        updateBtn.addActionListener(e -> {
+            String name = nameField.getText();
+
+            for (int i = 0; i < inventory.size(); i++) {
+                String[] p = inventory.get(i).split("\\|");
+
+                if (p[1].equalsIgnoreCase(name)) {
+                    inventory.set(i,
+                            p[0] + "|" +
+                                    nameField.getText() + "|" +
+                                    categoryField.getText() + "|" +
+                                    quantityField.getText());
+
+                    history.add("Updated: " + p[0]);
+                    display.setText("Updated!\n");
+                    showAll(display);
+                    return;
+                }
+            }
+            display.setText("Item not found!");
+        });
+
+        //DELETE
+        deleteBtn.addActionListener(e -> {
+            String name = nameField.getText();
+
+            for (int i = 0; i < inventory.size(); i++) {
+                String[] p = inventory.get(i).split("\\|");
+
+                if (p[1].equalsIgnoreCase(name)) {
+                    history.add("Deleted: " + p[0]);
+                    inventory.remove(i);
+
+                    display.setText("Deleted!\n");
+                    showAll(display);
+                    return;
+                }
+            }
+            display.setText("Item not found!");
+        });
+
+        //SEARCH WINDOW (WITH SEARCH BAR)
+        searchBtn.addActionListener(e -> {
+            JFrame searchFrame = new JFrame("Search Items");
+            searchFrame.setSize(400, 400);
+            searchFrame.setLayout(new BorderLayout());
+
+            JTextField searchField = new JTextField();
+            JTextArea area = new JTextArea();
+
+            searchFrame.add(searchField, BorderLayout.NORTH);
+            searchFrame.add(new JScrollPane(area), BorderLayout.CENTER);
+
+            //LIVE SEARCH
+            searchField.addKeyListener(new java.awt.event.KeyAdapter() {
+                public void keyReleased(java.awt.event.KeyEvent evt) {
+                    String text = searchField.getText().toLowerCase();
+                    area.setText("");
+
+                    for (String item : inventory) {
+                        if (item.toLowerCase().contains(text)) {
+                            area.append(format(item) + "\n");
+                        }
+                    }
+                }
+            });
+
+            searchFrame.setVisible(true);
+        });
+
+        //HISTORY (SMALL WINDOW)
+        historyBtn.addActionListener(e -> {
+            JFrame hFrame = new JFrame("History");
+            hFrame.setSize(300, 300);
+
+            JTextArea hArea = new JTextArea();
+
+            for (String h : history) {
+                hArea.append(h + "\n");
+            }
+
+            hFrame.add(new JScrollPane(hArea));
+            hFrame.setVisible(true);
+        });
+
+        frame.setVisible(true);
+    }
+
+    //SHOW ALL
+    static void showAll(JTextArea display) {
+        display.setText("");
+        for (String item : inventory) {
+            display.append(format(item) + "\n");
+        }
+    }
+
+    //FORMAT
+    static String format(String data) {
+        String[] p = data.split("\\|");
+        return p[0] + " | " + p[1] + " | " + p[2] + " | Qty: " + p[3];
+    }
+}
